@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nearby Fix - Login</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f7fa;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;}
+.login-container{background:white;padding:30px;border-radius:15px;box-shadow:0 5px 20px rgba(0,0,0,0.1);width:350px;}
+h2{text-align:center;color:#333;}
+input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #ccc;}
+button{width:100%;padding:10px;margin-top:10px;border:none;border-radius:8px;background-color:#007bff;color:white;font-weight:bold;cursor:pointer;}
+button:hover{background-color:#0056b3;}
+.role-btns{display:flex;justify-content:space-between;margin-top:15px;}
+.role-btns button{width:48%;background-color:#28a745;}
+.role-btns button:hover{background-color:#218838;}
+.link{text-align:center;margin-top:15px;}
+.link a{color:#007bff;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="login-container">
+<h2>Nearby Fix Login</h2>
+<input type="email" id="email" placeholder="Email" required>
+<input type="password" id="password" placeholder="Password" required>
+
+<div class="role-btns">
+<button id="citizenLogin">Citizen Login</button>
+<button id="providerLogin">Service Provider Login</button>
+</div>
+
+<div class="link">
+<p>Don't have an account? <a href="register.html">Register Here</a></p>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCLX1DeM-4ENQmFQ5lpuxMqvnJAeOjJ_DU",
+authDomain:"near-by-fix.firebaseapp.com",
+projectId:"near-by-fix",
+storageBucket:"near-by-fix.appspot.com",
+messagingSenderId:"189798758701",
+appId:"1:189798758701:web:9e1f43ca6a847c9892bba4",
+measurementId:"G-GGBS9R37SB"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+async function loginUser(role){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value.trim();
+if(!email||!password){alert("⚠️ Enter email and password."); return;}
+try{
+const userCredential=await signInWithEmailAndPassword(auth,email,password);
+
+if(role==="provider"){
+const q=query(collection(db,"serviceProviders"),where("email","==",email));
+const snapshot=await getDocs(q);
+if(!snapshot.empty){
+const docData=snapshot.docs[0].data();
+sessionStorage.setItem("providerName",docData.name||"Service Provider");
+sessionStorage.setItem("profession",docData.profession||"General");
+sessionStorage.setItem("pincode",docData.pincode||"");
+sessionStorage.setItem("uid",snapshot.docs[0].id);
+}
+window.location.href="sproviderfrontend.html";
+}else{
+const q=query(collection(db,"citizens"),where("email","==",email));
+const snapshot=await getDocs(q);
+if(!snapshot.empty){
+const docData=snapshot.docs[0].data();
+sessionStorage.setItem("citizenName",docData.name||"Citizen");
+sessionStorage.setItem("pincode",docData.pincode||"");
+}
+window.location.href="citizenfrontend.html";
+}
+
+}catch(error){alert("❌ "+error.message);console.error(error);}
+}
+
+document.getElementById("citizenLogin").addEventListener("click",()=>loginUser("citizen"));
+document.getElementById("providerLogin").addEventListener("click",()=>loginUser("provider"));
+</script>
+
+</body>
+</html>

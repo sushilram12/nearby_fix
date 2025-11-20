@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEARBY FIX</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f8;}
+.form-container{max-width:800px;margin:30px auto;background:#fff;border-radius:15px;padding:30px;box-shadow:0 10px 25px rgba(0,0,0,0.15);}
+form h2{color:rgb(250,30,9);text-align:center;}
+.form-row{display:flex;gap:20px;margin-bottom:15px;}
+form select,form input[type="file"],form textarea,input[type="text"]{width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;}
+.banner{width:100%;height:250px;object-fit:cover;}
+button{background:plum;border:none;border-radius:5px;padding:10px 20px;cursor:pointer;font-weight:bold;}
+button:hover{background:rgb(220,140,220);}
+</style>
+</head>
+<body>
+<img src="https://i.postimg.cc/QdCSmfyn/nearby-fix.png" class="banner">
+<h1 style="color:darkgreen;text-align:center;font-family:'Arial Black',sans-serif;letter-spacing:3px;">NEARBY FIX</h1>
+<div class="form-container">
+<button onclick="logout()" style="float:right;background:red;color:white;">Logout</button>
+<form id="repairForm">
+<h2>Submit a Repair Request</h2>
+<div class="form-row">
+<select id="appli"><option value="">APPLIANCES</option><option>Refrigerator</option><option>Washing Machine</option><option>Air Conditioner</option><option>Water Purifier</option><option>Microwave Oven</option></select>
+<select id="ele"><option value="">ELECTRONICS</option><option>Television</option><option>Phone</option><option>Tablet</option><option>Laptop</option><option>Desktop</option></select>
+</div>
+<div class="form-row">
+<select id="hu"><option value="">HOUSEHOLD UTILITIES</option><option>Fan</option><option>Mixer</option><option>Grinder</option><option>Induction Stove</option><option>Gas Stove</option></select>
+<select id="vhe"><option value="">VEHICLES</option><option>Bike</option><option>Car</option><option>E-vehicles</option><option>Scooter</option></select>
+</div>
+<div class="form-row">
+<select id="plu"><option value="">PLUMBING</option><option>Taps</option><option>Pipes</option><option>Sink</option></select>
+<select id="elec"><option value="">ELECTRICAL</option><option>Wiring</option><option>Switches</option><option>Light</option></select>
+</div>
+<label><b>Upload an Image</b></label>
+<input type="file" id="image" accept="image/*">
+<label><b>Description</b></label>
+<textarea id="des" rows="3" placeholder="Type issue..."></textarea>
+<div style="margin-top:10px;">
+<input type="text" id="pincode" placeholder="Your Pincode" value="" readonly>
+</div>
+<div style="text-align:center;margin-top:20px;">
+<button type="button" onclick="submitted()">SUBMIT REQUEST</button>
+</div>
+</form>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp, query, where, getDocs } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyCLX1DeM-4ENQmFQ5lpuxMqvnJAeOjJ_DU",authDomain:"near-by-fix.firebaseapp.com",projectId:"near-by-fix",storageBucket:"near-by-fix.firebasestorage.app",messagingSenderId:"189798758701",appId:"1:189798758701:web:9e1f43ca6a847c9892bba4",measurementId:"G-GGBS9R37SB"};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+document.getElementById('pincode').value=sessionStorage.getItem("pincode")||"";
+
+window.submitted=async function(){
+const dropdowns=['appli','ele','hu','vhe','plu','elec'];
+let category='';
+for(let id of dropdowns){
+const value=document.getElementById(id).value;
+if(value && !["APPLIANCES","ELECTRONICS","HOUSEHOLD UTILITIES","VEHICLES","PLUMBING","ELECTRICAL"].includes(value)){category=value; break;}
+}
+const description=document.getElementById('des').value.trim();
+const imageFile=document.getElementById('image').files[0]?.name||"";
+const pincode=document.getElementById('pincode').value.trim();
+if(!category){alert("Select a category!"); return;}
+if(!description){alert("Enter description!"); return;}
+if(!pincode){alert("Pincode missing!"); return;}
+
+// Map category → profession
+let profession='';
+if(['Taps','Pipes','Sink'].includes(category)) profession='Plumber';
+else if(['Wiring','Switches','Light'].includes(category)) profession='Electrician';
+else if(['Bike','Car','E-vehicles','Scooter'].includes(category)) profession='Mechanic';
+else if(['Refrigerator','Washing Machine','Air Conditioner','Water Purifier','Microwave Oven'].includes(category)) profession='Appliance Technician';
+else if(['Television','Phone','Tablet','Laptop','Desktop'].includes(category)) profession='Electronics Technician';
+else if(['Fan','Mixer','Grinder','Induction Stove','Gas Stove'].includes(category)) profession='Handyman';
+else profession='General';
+
+const q=query(collection(db,"serviceProviders"),where("profession","==",profession),where("pincode","==",pincode));
+const providersSnap=await getDocs(q);
+if(providersSnap.empty){alert("No provider available in your area!"); return;}
+const provider=providersSnap.docs[0];
+
+try{
+await addDoc(collection(db,"complaints"),{
+category, description, image:imageFile||"No image", status:"Pending",
+timestamp:serverTimestamp(), providerId:provider.id, pincode
+});
+alert("✅ Complaint submitted!");
+document.getElementById("repairForm").reset();
+}catch(e){console.error(e); alert("❌ Error submitting complaint");}
+}
+
+window.logout=function(){sessionStorage.clear(); window.location.href="loginpage.html";}
+</script>
+</body>
+</html>

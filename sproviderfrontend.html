@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Provider Dashboard</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:0;}
+.banner{width:100%;height:220px;object-fit:cover;}
+.dashboard-container{max-width:1000px;margin:30px auto;background:#fff;border-radius:15px;padding:25px;}
+h2{color:rgb(250,30,9);text-align:center;margin-bottom:20px;}
+.section{margin-bottom:30px;}
+.card{background:#fafafa;padding:15px;border-radius:10px;margin-bottom:15px;box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+button.logout{float:right;background:red;color:white;border:none;padding:10px 15px;border-radius:5px;cursor:pointer;}
+</style>
+</head>
+<body>
+<img src="https://i.postimg.cc/QdCSmfyn/nearby-fix.png" class="banner">
+<div class="dashboard-container">
+<button class="logout" onclick="logout()">Logout</button>
+<h2>Welcome, <span id="providerName"></span></h2>
+<div class="section" id="complaintsList"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs, updateDoc, doc } 
+from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCLX1DeM-4ENQmFQ5lpuxMqvnJAeOjJ_DU",
+authDomain:"near-by-fix.firebaseapp.com",
+projectId:"near-by-fix",
+storageBucket:"near-by-fix.firebasestorage.app",
+messagingSenderId:"189798758701",
+appId:"1:189798758701:web:9e1f43ca6a847c9892bba4",
+measurementId:"G-GGBS9R37SB"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+document.getElementById("providerName").innerText=sessionStorage.getItem("providerName")||"Service Provider";
+const providerId=sessionStorage.getItem("uid");
+
+async function loadComplaints(){
+const q=query(collection(db,"complaints"),where("providerId","==",providerId));
+const snap=await getDocs(q);
+const container=document.getElementById("complaintsList");
+container.innerHTML="";
+if(snap.empty){container.innerHTML="<p>No assigned complaints.</p>"; return;}
+
+snap.forEach(docItem=>{
+const c=docItem.data();
+
+container.innerHTML+=`
+<div class="card">
+<b>Category:</b> ${c.category}<br>
+<b>Description:</b> ${c.description}<br>
+<b>Status:</b> ${c.status}<br>
+<b>Pincode:</b> ${c.pincode}<br><br>
+
+<button onclick="updateStatus('${docItem.id}', 'Completed')" 
+style="padding:7px 12px;background:green;color:white;border:none;border-radius:5px;cursor:pointer;">
+Mark as Completed</button>
+
+<button onclick="updateStatus('${docItem.id}', 'Pending')" 
+style="padding:7px 12px;background:orange;color:white;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">
+Mark as Pending</button>
+</div>
+`;
+});
+}
+
+loadComplaints();
+
+// STATUS UPDATE FUNCTION
+window.updateStatus = async function(id, newStatus){
+    try{
+        await updateDoc(doc(db, "complaints", id), { status: newStatus });
+        alert("Status updated to " + newStatus);
+        loadComplaints(); // refresh
+    }catch(e){
+        alert("Error updating status");
+        console.error(e);
+    }
+}
+
+window.logout=function(){
+    sessionStorage.clear();
+    window.location.href="loginpage.html";
+}
+</script>
+</body>
+</html>
